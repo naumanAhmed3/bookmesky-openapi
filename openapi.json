@@ -1,0 +1,111 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "BookmeSky – Auth + Flight Search (amadeus, Bearer)", "version": "1.0.9" },
+  "servers": [{ "url": "https://bookmesky.com" }],
+  "security": [{ "bearerAuth": [] }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "schemas": {
+      "AuthRequest": {
+        "type": "object",
+        "required": ["username", "password"],
+        "properties": {
+          "username": { "type": "string" },
+          "password": { "type": "string", "format": "password" }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "access_token": { "type": "string" },
+          "token": { "type": "string" },
+          "expires_in": { "type": "integer" },
+          "token_type": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "AirSearchRequest": {
+        "type": "object",
+        "required": ["Locations","Currency","TravelClass","TripType","TravelingDates","Travelers","ContentProvider"],
+        "properties": {
+          "Locations": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": ["IATA","Type"],
+              "properties": {
+                "IATA": { "type": "string", "minLength": 3, "maxLength": 3 },
+                "Type": { "type": "string", "enum": ["airport","city"] }
+              }
+            }
+          },
+          "ContentProvider": { "type": "string", "enum": ["amadeus"] },
+          "Currency": { "type": "string" },
+          "TravelClass": { "type": "string", "enum": ["economy","premium_economy","business","first"] },
+          "TripType": { "type": "string", "enum": ["one_way","return"] },
+          "TravelingDates": { "type": "array", "items": { "type": "string", "format": "date" } },
+          "Travelers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["Type","Count"],
+              "properties": {
+                "Type": { "type": "string", "enum": ["adult","child","infant"] },
+                "Count": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/partner/api/auth/token": {
+      "post": {
+        "operationId": "getAuthToken",
+        "summary": "Get auth token",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Token response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthResponse" } } }
+          },
+          "401": { "description": "Invalid credentials" }
+        }
+      }
+    },
+    "/air/api/search": {
+      "post": {
+        "operationId": "searchFlightsAmadeus",
+        "summary": "Search flights (provider = amadeus)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Bearer <token> from getAuthToken (builder will inject)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AirSearchRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": { "application/json": { "schema": { "type": "object", "properties": {}, "additionalProperties": true } } }
+          },
+          "401": { "description": "Missing or invalid token" }
+        }
+      }
+    }
+  }
+}
